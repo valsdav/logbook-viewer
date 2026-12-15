@@ -24,12 +24,15 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 
 
 class Page(QWebEnginePage):
-    """Addresses the web engine does not know (obsidian://…) go to the desktop."""
+    """Addresses the web engine does not know (obsidian://…) and clicked links
+    to other sites go to the desktop (default browser)."""
 
     KNOWN = ("http", "https", "file", "about", "data", "blob")
 
     def acceptNavigationRequest(self, url, nav_type, is_main_frame):
-        if url.scheme() not in self.KNOWN:
+        external = (nav_type == QWebEnginePage.NavigationType.NavigationTypeLinkClicked
+                    and (url.host(), url.port()) != (self.url().host(), self.url().port()))
+        if external or url.scheme() not in self.KNOWN:
             QDesktopServices.openUrl(url)
             return False
         return super().acceptNavigationRequest(url, nav_type, is_main_frame)
